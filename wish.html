@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨愿望墙✨</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(120deg, #fef6f9, #f0f7ff);
+            min-height: 100vh;
+            padding: 40px 20px;
+            overflow-x: hidden;
+        }
+
+        .fall-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 {
+            text-align: center;
+            color: #b06ab3;
+            margin-bottom: 30px;
+            letter-spacing: 6px;
+            font-weight: 500;
+        }
+
+        .input-box {
+            background: #ffffffcc;
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(180, 120, 220, 0.15);
+            margin-bottom: 50px;
+        }
+
+        .name-input{
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom:15px;
+            border:1px solid #e8d8f0;
+            border-radius:10px;
+            outline:none;
+            background:#fefaff;
+        }
+
+        textarea {
+            width: 100%;
+            height: 110px;
+            padding: 18px;
+            border: 1px solid #e8d8f0;
+            border-radius: 12px;
+            resize: none;
+            font-size: 15px;
+            outline: none;
+            background: #fefaff;
+            transition: 0.3s;
+        }
+
+        textarea:focus,.name-input:focus {
+            border-color: #c896e8;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 11px 32px;
+            background: #c896e8;
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #b06ab3;
+            transform: translateY(-2px);
+        }
+
+        .wish-wall {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 30px;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(1deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        .wish-item {
+            padding: 22px;
+            border-radius: 18px;
+            box-shadow: 0 6px 18px rgba(180, 120, 220, 0.12);
+            animation: float 6s ease-in-out infinite;
+            transition: all 0.4s ease;
+            position: relative;
+        }
+
+        .wish-item:hover {
+            animation: none;
+            transform: scale(1.03);
+            box-shadow: 0 10px 25px rgba(180, 120, 220, 0.25);
+        }
+
+        .author{
+            font-size:13px;
+            color:#b06ab3;
+            margin-bottom:8px;
+            font-weight:500;
+        }
+
+        .wish-item p {
+            color: #444;
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        .time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 15px;
+        }
+
+        .del-btn{
+            position:absolute;
+            top:12px;
+            right:12px;
+            width:24px;
+            height:24px;
+            text-align:center;
+            line-height:24px;
+            border-radius:50%;
+            background:#f0f0f088;
+            color:#999;
+            font-size:14px;
+            cursor:pointer;
+            transition:0.2s;
+        }
+        .del-btn:hover{
+            background:#ee6666;
+            color:#fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="fall-container" id="fallBox"></div>
+
+    <div class="container">
+        <h1>✨ 漂浮心愿墙 ✨</h1>
+
+        <div class="input-box">
+            <input class="name-input" id="userName" placeholder="留下你的昵称～">
+            <textarea id="wishText" placeholder="写下你的心愿，让愿望随风漂浮…"></textarea>
+            <button onclick="addWish()">许下心愿</button>
+        </div>
+
+        <div class="wish-wall" id="wishWall"></div>
+    </div>
+
+    <script>
+        const colorList = [
+            '#fff5f8dd','#f0f8ffdd','#fffaf0dd','#f5faffdd','#fcf4ffdd','#f0fff4dd'
+        ];
+
+        let wishList = JSON.parse(localStorage.getItem('wishList')) || [];
+
+        function renderWish() {
+            const wall = document.getElementById('wishWall');
+            wall.innerHTML = '';
+            wishList.forEach((item,index) => {
+                const div = document.createElement('div');
+                div.className = 'wish-item';
+                let speed = 5 + Math.random() * 3;
+                let bgColor = colorList[Math.floor(Math.random() * colorList.length)];
+                div.style.animationDuration = speed + "s";
+                div.style.background = bgColor;
+                div.innerHTML = `
+                    <div class="del-btn" onclick="delWish(${index})">×</div>
+                    <div class="author">～${item.name}</div>
+                    <p>${item.content}</p>
+                    <div class="time">${item.time}</div>
+                `;
+                wall.appendChild(div);
+            })
+        }
+
+        function addWish() {
+            const name = document.getElementById('userName').value.trim() || '匿名';
+            const text = document.getElementById('wishText').value.trim();
+            if (!text) {
+                alert('请写下你的心愿～');
+                return;
+            }
+            const now = new Date();
+            const timeStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}-${now.getDate().toString().padStart(2,'0')} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+
+            wishList.unshift({
+                name: name,
+                content: text,
+                time: timeStr
+            });
+
+            localStorage.setItem('wishList', JSON.stringify(wishList));
+            document.getElementById('userName').value = '';
+            document.getElementById('wishText').value = '';
+            renderWish();
+        }
+
+        // 删除单条愿望
+        function delWish(idx){
+            if(confirm('确定删除这条心愿吗？')){
+                wishList.splice(idx,1);
+                localStorage.setItem('wishList', JSON.stringify(wishList));
+                renderWish();
+            }
+        }
+
+        // 花瓣星星飘落
+        function createFall() {
+            const fallBox = document.getElementById('fallBox');
+            const icons = ['✨','🌸','💫','🌷','✿','⭐'];
+            const item = document.createElement('div');
+            let icon = icons[Math.floor(Math.random() * icons.length)];
+            item.innerHTML = icon;
+            item.style.position = 'absolute';
+            item.style.left = Math.random() * 100 + '%';
+            item.style.top = '-20px';
+            item.style.fontSize = (8 + Math.random() * 16) + 'px';
+            item.style.opacity = 0.6 + Math.random() * 0.4;
+            fallBox.appendChild(item);
+
+            let speed = 1 + Math.random() * 2;
+            let offset = 0;
+            function drop() {
+                offset += speed;
+                item.style.top = offset + 'px';
+                item.style.transform = `translateX(${Math.sin(offset/20) * 30}px)`;
+                if(offset > window.innerHeight) {
+                    item.remove();
+                } else {
+                    requestAnimationFrame(drop);
+                }
+            }
+            drop();
+        }
+        setInterval(createFall, 300);
+
+        window.onload = renderWish;
+    </script>
+</body>
+</html>
